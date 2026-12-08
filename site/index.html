@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Свет">
+<title>Свет · Фукса 29/А</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#16181d; --mute:#6b6f78; --line:#e6e4de;
+    --on:#2fbf71; --on-soft:#e3f6ec; --off:#e5484d; --off-soft:#fde8e8; --warn:#f5a524;
+    --r:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1115; --card:#181b21; --ink:#f1f2f4; --mute:#9096a1; --line:#272b33;
+      --on-soft:#123222; --off-soft:#3a1618; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+  main{max-width:720px;margin:0 auto;display:grid;gap:14px}
+  header h1{font-size:15px;font-weight:600;margin:4px 0 0;color:var(--mute)}
+  header p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .now{display:flex;gap:16px;align-items:center}
+  .dot{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:26px}
+  .now.on .dot{background:var(--on-soft)} .now.off .dot{background:var(--off-soft)}
+  .now h2{margin:0;font-size:24px;line-height:1.15}
+  .now.on h2{color:var(--on)} .now.off h2{color:var(--off)}
+  .now .sub{margin-top:4px;color:var(--mute);font-size:15px}
+  .dtek{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+  .dtek b{color:var(--ink);font-weight:600}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:9px;font:inherit;font-size:14px;cursor:pointer}
+  .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tabs button:disabled{opacity:.4;cursor:default}
+  .bar{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:44px}
+  .h{position:relative;border-radius:5px;overflow:hidden;background:var(--on)}
+  .h .a,.h .b{position:absolute;top:0;bottom:0;width:50%}
+  .h .a{left:0}.h .b{right:0}
+  .h .x{background:var(--off)}
+  .h.cur{outline:2px solid var(--ink);outline-offset:1px}
+  .ticks{display:grid;grid-template-columns:repeat(24,1fr);font-size:10px;color:var(--mute);margin-top:4px}
+  .ticks span{text-align:left}
+  .list{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .list li{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:var(--off-soft);font-variant-numeric:tabular-nums}
+  .list li.on{background:var(--on-soft)}
+  .list .t{font-weight:600}
+  .list .d{color:var(--mute);font-size:14px}
+  .empty{color:var(--mute);font-size:15px;margin:0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  footer{font-size:12px;color:var(--mute);text-align:center;line-height:1.6}
+  footer a{color:inherit}
+  .alert{background:#fff4df;color:#7a4d00;border-radius:12px;padding:10px 12px;font-size:14px}
+  @media (prefers-color-scheme: dark){ .alert{background:#3a2a0b;color:#ffd58a} }
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⚡ вул. Фукса Едуарда, 29/А · Кривий Ріг</h1>
+    <p id="group">Черга —</p>
+  </header>
+
+  <div id="alert" class="alert" hidden></div>
+
+  <section class="card">
+    <div id="now" class="now">
+      <div class="dot" id="nowIcon">…</div>
+      <div>
+        <h2 id="nowTitle">Загрузка…</h2>
+        <div class="sub" id="nowSub"></div>
+      </div>
+    </div>
+    <div class="dtek" id="dtek" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="bar" id="bar"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="legend">
+      <span><i style="background:var(--on)"></i>Свет есть</span>
+      <span><i style="background:var(--off)"></i>Света нет</span>
+      <span>Половина клетки — отключение на 30 мин</span>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <footer>
+    <div id="upd">—</div>
+    <div>Источник: <a href="https://www.dtek-dnem.com.ua/ua/shutdowns" target="_blank" rel="noopener">ДТЕК Дніпровські електромережі</a>. Данные обновляются автоматически примерно каждые 15 минут.</div>
+  </footer>
+</main>
+
+<script>
+const TZ = 'Europe/Kyiv';
+let DATA = null, dayKeys = [], selected = 0;
+
+// статус часа → [первая половина без света?, вторая половина без света?]
+function halves(v){
+  switch(v){
+    case 'no': case 'mno': return [true,true];
+    case 'first': case 'mfirst': return [true,false];
+    case 'second': case 'msecond': return [false,true];
+    default: return [false,false];
+  }
+}
+
+// Текущее время в Киеве
+function kyivParts(d = new Date()){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d).map(x=>[x.type,x.value]));
+  return { date:`${p.year}-${p.month}-${p.day}`, min: (+p.hour%24)*60 + +p.minute };
+}
+function tsToDate(ts){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts*1000));
+}
+function dayLabel(ts){
+  const d = new Date(ts*1000);
+  return new Intl.DateTimeFormat('ru-RU',{timeZone:TZ,weekday:'short',day:'numeric',month:'long'}).format(d);
+}
+const hm = m => `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+function dur(m){ const h=Math.floor(m/60), mm=m%60; return (h?`${h} ч `:'') + (mm?`${mm} мин`:'') || '0 мин'; }
+
+// 48 получасовых слотов дня: true = света нет
+function slots(day){
+  const s=[]; for(let h=1;h<=24;h++){ const [a,b]=halves(day[String(h)]); s.push(a,b); } return s;
+}
+// интервалы отключений [startMin, endMin]
+function intervals(day){
+  const s=slots(day), out=[]; let st=null;
+  s.forEach((off,i)=>{ if(off&&st===null) st=i; if(!off&&st!==null){ out.push([st*30,i*30]); st=null; } });
+  if(st!==null) out.push([st*30,1440]);
+  return out;
+}
+
+function render(){
+  const d = DATA;
+  document.getElementById('group').textContent = `${d.groupName || d.group} · ДТЕК Дніпровські електромережі`;
+
+  // предупреждения
+  const alert = document.getElementById('alert');
+  const msgs = [];
+  const last = d.lastSuccessAt ? new Date(d.lastSuccessAt) : null;
+  if (!d.ok) msgs.push('Последняя попытка получить данные с сайта ДТЕК не удалась — показан последний полученный график.');
+  if (last && Date.now() - last > 90*60*1000) msgs.push(`Данные не обновлялись с ${last.toLocaleString('ru-RU',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Проверьте на сайте ДТЕК.`);
+  alert.hidden = !msgs.length; alert.textContent = msgs.join(' ');
+
+  // дни
+  dayKeys = Object.keys(d.fact?.days || {}).sort();
+  const now = kyivParts();
+  const todayIdx = dayKeys.findIndex(k=>tsToDate(+k)===now.date);
+  const tabs = document.getElementById('tabs'); tabs.innerHTML='';
+  dayKeys.forEach((k,i)=>{
+    const b=document.createElement('button'); b.role='tab';
+    const isToday = tsToDate(+k)===now.date;
+    b.textContent = (isToday?'Сегодня · ':'') + dayLabel(+k);
+    b.setAttribute('aria-selected', i===selected);
+    b.onclick=()=>{selected=i;render();};
+    tabs.appendChild(b);
+  });
+  if (dayKeys.length===1){
+    const b=document.createElement('button'); b.disabled=true; b.textContent='Завтра — ДТЕК ещё не опубликовал'; tabs.appendChild(b);
+  }
+
+  // текущий статус по графику
+  const nowEl=document.getElementById('now');
+  if (todayIdx>=0){
+    const iv = intervals(d.fact.days[dayKeys[todayIdx]]);
+    // склеиваем с завтрашним днём, чтобы видеть переход через полночь
+    const nextKey = dayKeys[todayIdx+1];
+    const ivNext = nextKey ? intervals(d.fact.days[nextKey]).map(([a,b])=>[a+1440,b+1440]) : [];
+    const all = [...iv, ...ivNext].reduce((acc,cur)=>{ const l=acc[acc.length-1]; if(l&&l[1]===cur[0]) l[1]=cur[1]; else acc.push([...cur]); return acc; },[]);
+    const cur = all.find(([a,b])=>now.min>=a&&now.min<b);
+    const title=document.getElementById('nowTitle'), sub=document.getElementById('nowSub'), icon=document.getElementById('nowIcon');
+    if (cur){
+      nowEl.className='now off'; icon.textContent='🌑';
+      title.textContent='Света нет по графику';
+      sub.textContent = cur[1]>=2880 ? 'До конца известного графика' : `Включат в ${hm(cur[1])} · через ${dur(cur[1]-now.min)}`;
+    } else {
+      nowEl.className='now on'; icon.textContent='💡';
+      title.textContent='Свет есть по графику';
+      const nx = all.find(([a])=>a>now.min);
+      sub.textContent = nx ? `Следующее отключение в ${hm(nx[0])}${nx[0]>=1440?' (завтра)':''} · через ${dur(nx[0]-now.min)}` : 'До конца известного графика отключений нет';
+    }
+    if (selected===0 && todayIdx>0) { selected=todayIdx; return render(); }
+  } else {
+    nowEl.className='now'; document.getElementById('nowIcon').textContent='❔';
+    document.getElementById('nowTitle').textContent='Графика на сегодня нет';
+    document.getElementById('nowSub').textContent='ДТЕК пока не опубликовал график на эту дату.';
+  }
+
+  // сообщение ДТЕК по адресу (фактическое отключение, может отличаться от графика)
+  const dt=document.getElementById('dtek');
+  if (d.status && d.status.length){
+    dt.hidden=false;
+    dt.innerHTML = '<div style="margin-bottom:4px"><b>По данным ДТЕК для адреса:</b></div>' + d.status.map(s=>`<div>${s.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div>`).join('');
+  } else dt.hidden=true;
+
+  // полоса выбранного дня
+  const key = dayKeys[selected]; const bar=document.getElementById('bar'), list=document.getElementById('list');
+  bar.innerHTML=''; list.innerHTML='';
+  if (!key) return;
+  const day=d.fact.days[key];
+  const isToday = tsToDate(+key)===now.date;
+  for(let h=1;h<=24;h++){
+    const [a,b]=halves(day[String(h)]);
+    const el=document.createElement('div'); el.className='h'+(isToday&&Math.floor(now.min/60)===h-1?' cur':'');
+    el.title=`${String(h-1).padStart(2,'0')}:00–${String(h%24).padStart(2,'0')}:00`;
+    el.innerHTML=`<div class="a ${a?'x':''}"></div><div class="b ${b?'x':''}"></div>`;
+    bar.appendChild(el);
+  }
+  const ticks=document.getElementById('ticks'); ticks.innerHTML='';
+  for(let h=0;h<24;h++){ const s=document.createElement('span'); s.textContent = h%3===0? String(h).padStart(2,'0'):''; ticks.appendChild(s); }
+
+  const iv = intervals(day);
+  if (!iv.length){ list.innerHTML='<li class="on"><span class="t">Отключений нет</span><span class="d">весь день со светом</span></li>'; }
+  iv.forEach(([a,b])=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<span class="t">${hm(a)} – ${b===1440?'24:00':hm(b)}</span><span class="d">без света ${dur(b-a)}</span>`;
+    list.appendChild(li);
+  });
+  const total = iv.reduce((s,[a,b])=>s+b-a,0);
+  const tli=document.createElement('li'); tli.className='on';
+  tli.innerHTML=`<span class="t">Со светом ${dur(1440-total)}</span><span class="d">без света ${dur(total)}</span>`;
+  if (iv.length) list.appendChild(tli);
+
+  // подвал
+  const checked = new Date(d.checkedAt).toLocaleString('ru-RU',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('upd').textContent = `График ДТЕК от ${d.fact.update || '—'} · проверено ${checked}`;
+}
+
+async function load(){
+  try{
+    const r = await fetch('data/schedule.json?t='+Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+    render();
+  }catch(e){
+    document.getElementById('nowTitle').textContent='Данные ещё не готовы';
+    document.getElementById('nowSub').textContent='Первый сбор с сайта ДТЕК займёт пару минут.';
+  }
+}
+load();
+setInterval(load, 5*60*1000);          // подтягиваем свежие данные каждые 5 минут
+setInterval(()=>DATA&&render(), 60*1000); // обновляем «через N минут» каждую минуту
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
+</script>
+</body>
+</html>
