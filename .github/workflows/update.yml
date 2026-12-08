@@ -1,0 +1,53 @@
+name: Обновление графика ДТЕК
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # каждые 15 минут (GitHub иногда запускает с задержкой)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Установка Playwright
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Прошлые данные (на случай, если ДТЕК не ответит)
+        run: |
+          mkdir -p site/data
+          curl -fsS "https://karinakaramel.github.io/dtek-address-schedule/data/schedule.json" -o site/data/schedule.json || true
+
+      - name: Забрать график с сайта ДТЕК
+        run: node scripts/collect.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
